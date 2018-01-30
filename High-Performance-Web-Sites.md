@@ -1,3 +1,9 @@
+# TIP 
+
+- FBInstant 로딩 시, WireShark로 HTTPS 헤더를 열어서 캐시 설정 확인해보기
+- IO를 줄여야 한다. (request / response를 줄이자)
+- Canvas 외부 문서를 만들 때 동적으로 생성하는 것이 더욱 빠를 수 있다.
+
 # 개요
 
 High Performance Web Sites 책의 내용을 요약
