@@ -215,3 +215,208 @@ HTML5 게임의 강점 중 하나는 바로 다양한 플랫폼과 기기에서 
 
 ## 개요
 
+웹 스토리지는 쿠키를 개선한 기술이다.
+
+도메인 별로 저장되므로 서로 다른 도메인의 스토리지를 직접 참조할 수 없다.
+
+서로 다른 페이지라고 해도 동일 도메인이라면 동일 저장소를 참조한다. 따라서 도메인 내에 여러 페이지가 있고 페이지 별로 다른 값을 저장하고자 한다면 키를 길게 하자.
+
+### 쿠키의 문제점
+
+- 네트워크 부하 유발
+    - 서버 요청 시, 클라이언트의 쿠키가 함께 전송된다.
+- 보안상의 문제
+    - 쿠키는 전송 과정에서 쉽게 탈취 및 조작될 수 있다.
+- 쿠키의 차단
+    - 위의 문제로 인해 대부분의 브라우저에서 쿠키를 차단하고 있다.
+- 제한적인 용량
+    - 쿠키의 용량은 기껏해야 4kb 정도이다.
+
+### 웹 스토리지와 쿠키의 유사점
+- 이름과 값의 단순한 형태로 데이터를 저장한다.
+- 클라이언트의 공간에 데이터를 저장한다.
+
+### 웹 스토리지와 쿠키의 차이점
+- 웹 스토리지 데이터는 서버로 전송되지 않는다.
+- 평균적으로 5Mb 이상의 용량을 제공한다.
+
+### 웹 스토리지의 종류
+- 세션 스토리지
+    - 브라우저의 세션 기간만 데이터를 유지
+    - 동일한 브라우저(탭)에서 리프레시 해도 데이터 유지
+    - `location.href`로 리다이렉트 후, 뒤로가기로 돌아가도 데이터 유지
+    - 다른 브라우저(탭)을 열어 게임을 실행할 경우 데이터 유실
+- 로컬 스토리지 
+    - 로컬 스토리지는 브라우저를 닫아도 데이터를 삭제하지 않는다.
+    - 파일로 저장되며 크롬의 경우 `/Local Settings/Application Data/Google/Chrome/UserData/Default/Local Storage`에 저장
+
+### 로컬 스토리지의 데이터 공유
+- 서로 다른 브라우저는 로컬 스토리지 저장 파일이 다르기 때문에 공유할 수 없다.
+- 동일한 브라우저 여러 개에서 동일한 도메인에 접속한 경우, 로컬 스토리지를 공유해서 사용할 수 있다.
+    - 로컬 스토리지가 변경될 경우 window에 storage 이벤트가 발생
+
+## 사용법
+
+기본적인 사용법은 다음과 같다. 
+
+```javascript
+try {
+    if (window.localStorage) {
+        localStorage.setItem("test", "test-value");
+        localStorage.getItem("test");
+        localStorage.removeItem("test");
+    }
+    
+    if (window.sessionStorage) {
+        sessionStorage.setItem("test2", "test-value");
+        sessionStorage.getItem("test2");
+        sessionStorage.removeItem("test2");
+    }
+} catch (exception) {
+    // 용량 초과 시, QuotaExceededError 발생 
+    return exception;
+} finally {
+    localStorage.clear();
+    sessionStorage.clear();
+}
+```
+
+로컬 스토리지 공유 
+
+```javascript
+window.addEventListener("storage", function(e) {
+    console.log(e.key);
+});
+```
+
+## 게임에서의 활용 
+
+다이노볼즈에서는 공지사항 확인 여부를 로컬 스토리지에 저장하고 있다.
+[링크](https://github.com/sundaytoz/instant-games/blob/master/toztan/WebContent/js/manager/NoticeManager.js#L102)
+
+또한 Facebook Instant SDK에서는 유저의 이름과 프로필 이미지 URL을 로컬 스토리지에 저장하는 것을 권장하고 있다.
+
+# IndexedDB
+
+클라이언트 브라우저에 구조적 데이터를 저장할 수 있어서 오프라인에서도 작업할 수 있다.
+
+MDN 웹 도큐먼트를 보면 브라우저 및 설정에 따라 DB 용량 제한이 다를 수 있다.
+
+- 파이어폭스는 50MB 이상의 용량이 필요할 경우 권한 승인 요청 인터페이스가 노출된다.
+- 크롬은 브라우저 사용 가능 용량에 따라 다르다.
+
+키-값 쌍으로 데이터를 저장하며, 이 키들을 이용해 인덱스를 만들 수 있고 이를 객체 조회에 활용한다.
+
+트랜잭션 데이터베이스 모델 기반으로 동작한다. 
+인덱스, 테이블, 커서 등의 작업은 모두 트랜잭션 내에서 수행되어야 한다.
+indexedDB는 자동 커밋으로 동작하며 수동 커밋은 지원하지 않는다.
+
+비동기 방식으로 동작하며 동작이 완료될 때 콜백 이벤트를 받아 처리해야 한다.
+따라서 동기적으로 관련 작업을 처리하고 싶다면 Promise를 이용해 래핑해야 한다.
+
+SQL을 사용하지 않고 함수 기반으로 데이터 저장, 수정, 검색, 삭제를 수행한다.
+
+특히 검색을 위해선 인덱스를 통해 생성한 커서를 사용해야 한다.
+
+동일 근원 정책을 따르므로 프로토콜, 도메인, 포트가 같은 경우 indexedDB 를 공유하고 다를 때는 공유하지 않는다.
+
+`KeyRange API`를 사용해서 인덱스 값에 대해 범위 검색으로 데이터를 추출할 수 있다.
+
+## 사용법
+
+[DB를 여는 사용 예 (다이노볼즈)](https://github.com/sundaytoz/instant-games/blob/dino_indexed_db/toztan/WebContent/js/manager/StaticManager.js#L31)
+
+```javascript
+this.openStaticDB = function() {
+    var promise = new Promise(function(resolve, reject) {
+        if (!window.indexDB) {
+            StaticManager.dbConnect = null;
+            reject("indexedDB not allowed.");
+        }
+        
+        var staticDB = indexedDB.open("dino_static");
+        staticDB.addEventListener("upgradeneeded", function() {
+            StaticManager.dbConnect = staticDB.result;
+            if (StaticManager.dbConnect.objectStoreNames.contains("dino_static") === false) {
+                StaticManager.dbConnect.createObjetStore("dino_static", {keyPath: "name"});
+            }
+        });
+        
+        staticDB.addEventListener("success", function() {
+            StaticManager.dbConnect = staticDB.result;
+            resolve(StaticManager.dbConnect);
+        });
+        
+        staticDB.addEventListener("error", function(err) {
+           StaticManager.dbConnect = null;
+           reject(JSON.stringify(err));
+        });
+    });
+    return promise;
+};
+```
+
+[DB에서 데이터 조회 예 (다이노볼즈)](https://github.com/sundaytoz/instant-games/blob/dino_indexed_db/toztan/WebContent/js/manager/StaticManager.js#L57)
+
+```javascript
+this.getIndexedData = function() {
+    var promise = new Promise(function(resolve, reject) {
+        if (!window.indexedDB || !StaticManager.dbConnect) {
+            StaticManager.dbConnect = null;
+            reject("indexedDB not allowed.");
+        }
+        
+        var tx = StaticManager.dbConnect.transaction(["dino_static"], "readonly");
+        var objectStore = tx.objectStore("dino_static");
+        var request = objectStorage.getAll();
+        request.addEventListener("success", function() {
+            var result = {};
+            for (var i = 0; i < request.result.length; i++) {
+                this[request.result[i].name] = new StaticModel(request.result[i].name, request.result[i].version, JSON.parse(request.result[i].data))
+            }
+            resolve();
+        });
+        request.addEventListener("error", function() {
+            reject("Transaction Error.");
+        });
+    });
+    return promise;
+};
+```
+
+[DB 데이터 수정(다이노볼즈)](https://github.com/sundaytoz/instant-games/blob/dino_indexed_db/toztan/WebContent/js/manager/StaticManager.js#L81)
+
+```javascript
+this.updateIndexedData = function(inName, inVersion, inData) {
+    var promise = new Promise(function(resolve, reject) {
+        if (!window.indexedDB || !StaticManager.dbConnect) {
+            StaticManager.dbConnect = null;
+            reject("indexedDB not allowed.");
+        }
+        
+        var data = {
+            name: inName, 
+            version: inVersion, 
+            data: JSON.stringify(inData)
+        };
+        
+        var tx = StaticManager.dbConnect.transaction(["dino_static"], "readwrite");
+        var objectStore = tx.objectStore("dino_static");
+        var request = objectStore.put(data);
+        request.addEventListener("success", function() {
+            resolve(data);
+        });
+        request.addEventListener("error", function() {
+            reject("db update failed: " + data.name);
+        });
+    });
+    return promise;
+};
+```
+
+## 게임에서의 활용
+
+웹 스토리지와 달리 용량 제한에서 자유롭기 때문에 스태틱 데이터를 캐싱하는 데 활용할 수 있다.
+
+현재 다이노볼즈에 적용 예정이다.
+
