@@ -28,7 +28,7 @@ HTML5 API는 다음과 같다.
 
 ```xml
 <video src="../video/big_buck_bunny.webm"
-	width="640" height="360"
+    width="640" height="360"
     controls="controls"
     loop="loop"
     autoplay="autoplay"
@@ -81,13 +81,13 @@ HTML 태그에서 draggable 속성을 true로 설정하면 해당 요소는 드�
 var item = document.querySelector(".menuItem");
 var target = document.querySelector(".dropTarget");
 
-item.addEventListener("dragstart", function(e){
-	e.dataTransfer.setData("text/plain", e.target.dataset.type);
+item.addEventListener("dragstart", function(e) {
+    e.dataTransfer.setData("text/plain", e.target.dataset.type);
     e.dataTransfer.setData("id", e.target.id);
 });
 
 target.addEventListener("drop", function(e) {
-	var id = e.dataTransfer.getData("id");
+    var id = e.dataTransfer.getData("id");
     var type = e.dataTransfer.getData("text/plain");
     this.appendChild(document.querySelector("#" + id));
 });
@@ -123,14 +123,14 @@ Canvas 내부적으로 Drag 이벤트를 처리할 수 있으므로 게임 제�
 ```javascript 
 var geolocation = navigator.geolocation;
 var options = {
-	enableHighAccuracy: false, 
+    enableHighAccuracy: false, 
     timeout: 30000, 
     maximumAge: 0
 };
 geolocation.getCurrentPosition(success, error, options);
 
 function success(position) {
-	var coords = position.coords;
+    var coords = position.coords;
     var date = new Date(position.timestamp);
     
     var latitude = coords.latitude;
@@ -139,7 +139,7 @@ function success(position) {
 }
 
 function error(positionError) {
-	switch (positionError) {
+    switch (positionError) {
     case 1:
     	console.log("사용자가 권한 부여를 거부하였습니다.");
         break;
@@ -164,14 +164,14 @@ function error(positionError) {
 ```javascript
 var geolocation = navigator.geolocation;
 var options = {
-	enableHighAccuracy: false, 
+    enableHighAccuracy: false, 
     timeout: 30000, 
     maximumAge: 0
 };
 var watchId = geolocation.watchPosition(success, error, options);
 
 function success(position) {
-	var coords = position.coords;
+    var coords = position.coords;
     var date = new Date(position.timestamp);
     
     var latitude = coords.latitude;
@@ -180,7 +180,7 @@ function success(position) {
 }
 
 function error(positionError) {
-	switch (positionError) {
+    switch (positionError) {
     case 1:
     	console.log("사용자가 권한 부여를 거부하였습니다.");
         break;
@@ -194,7 +194,7 @@ function error(positionError) {
 }
 
 function stopWatching() {
-	geolocation.clearWatch(watchId);
+    geolocation.clearWatch(watchId);
 }
 ```
 
