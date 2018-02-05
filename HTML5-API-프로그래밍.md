@@ -420,3 +420,249 @@ this.updateIndexedData = function(inName, inVersion, inData) {
 
 현재 다이노볼즈에 적용 예정이다.
 
+# File
+
+## 개요
+
+File API를 통해 파일을 읽거나 쓸 수 있다.
+
+쓰기 관련 API는 크롬과 오페라 계열에서만 사용가능하다.
+
+읽기 관련 API는 읽기 전용으로 파일에 접근하기 때문에 파일의 수정, 삭제는 불가능하다.
+
+파일의 정보를 확인하기 위해서는 FileReader 객체를 사용한다.
+
+FileReader 객체는 비동기적으로 동작하며 사용자의 파일을 읽는 역할을 한다.
+
+FileReader 객체의 `loadstart`, `progress`, `loadend`와 같은 이벤트를 사용해서 파일 읽기 진행상황을 확인할 수 있다.
+
+File API 중에는 **Blob API**가 있는데, Blob를 통해 대용량의 원시 데이터를 처리할 수 있다.
+
+Blob API 중 slice 함수를 사용해서 파일 전체 중 일부만 메모리에 로드해서 사용할 수 있다.
+
+## 사용법
+
+FileReader 사용법
+
+```javascript
+var file = inFile;
+var fReader = new FileReader();
+
+if (getType(file.type) === "image") {
+    // 이미지 파일 읽기
+    fReader.readAsDataURL(file);
+} else if (getType(file.type) === "text") {
+    // 문자열 파일 읽기
+    fReader.readAsText(file);
+    // 혹은 Blob를 이용해 파일의 일부만 불러오기
+    var blob = file.slice(0, 100);
+    fReader.readAsText(blob);
+}
+
+fReader.addEventListener("load", function(e) {
+    console.log("파일 읽기 완료.");
+    // 파일 정보를 세션 스토리지에 저장
+    sessionStorage.setItem(file.name, JSON.strigify(e.result));
+});
+
+fReader.addEventListener("error", function(e) {});
+fReader.addEventListener("loadstart", function(e) {});
+fReader.addEventListener("progress", function(e) {});
+fReader.addEventListener("loadend", function(e) {});
+```
+
+## 게임에서의 활용
+
+메모리 캐시 보안에 Blob를 활용할 수 있을지 고민해봤으나, 그냥 ArrayBuffer를 바로 사용하는게 나을 듯 하다.
+
+게다가 Blob는 readonly이기 때문에 값의 변경이 있을 시, 메모리 낭비만 많아질 수 있다.
+
+
+# Communication 
+
+## 개요 
+
+일반적으로 XMLHttpRequest Level2를 이용하는 Ajax 기술, 
+
+다른 근원의 문서 메시징을 지원하는 Cross Document Messaging (또는 Web Messaging), 
+
+그리고 서버와의 실시간 통신을 위한 Web Socket을 지칭한다.
+
+### XMLHttpRequest Level 2
+
+현재 다이노볼즈에서는 jQuery를 통해 사용 중이다.
+
+Level 2 에서는 서버가 허락만 한다면 다른 근원에서 제공되는 서비스를 마음껏 사용할 수 있다.
+
+서버의 응답 헤더에 Access-Control-Allow-Origin 속성으로 허용할 서버를 등록하면 된다.
+
+페이스북 인스턴트 게임은 페이스북 호스팅 서버를 사용하기 때문에 게임 서버와는 근원이 다르다.
+
+따라서 게임 서버의 응답 헤더에 페이스북 호스팅 서버를 등록해주어야 한다.
+
+### Cross Document Messaging
+
+한 문서에서 메시지를 생성해 다른 페이지 (**iframe, 탭, 윈도우**)로 전송할 수 있는 기능이다.
+
+`window.postMessage` 함수를 사용해 메시지를 전송하고, 메시지를 받는 측에서는 `message` 이벤트를 통해 전달받은 메시지를 처리할 수 있다.
+
+### 웹 소켓
+
+웹 상에서 하나의 소켓으로 작동하는 양방향 통신 기능이다.
+
+소켓 통신은 기존의 HTTP 헤더를 통한 통신 대신 **TCP** 소켓을 통해 이뤄진다.
+
+헤더에 대한 정보가 줄어들기 때문에 전송된느 데이터의 크기가 줄어들고, 소켓을 닫기 전까진 연결이 지속되므로 응답 속도도 빠르다.
+
+## 사용법
+
+postMesage 사용법
+
+```javascript
+
+// iframe 엘리먼트 
+var widget = document.getElementById("widget");
+var trust = "http://test.com:8080";
+widget.src = trust + "/a.html";
+widget.contentWindow.postMessage("test", trust);
+
+window.addEventListener("message", function(e) {
+    if (e.origin === trust) {
+        console.log(e.data);
+    }
+});
+```
+
+웹 소켓 사용법
+
+```javascript
+var wsUri = "ws://localhost:8080/echo";
+socket = new WebSocket(wsUri);
+socket.addEventListener("open", function() {
+    console.log("소켓 연결 성공.");
+});
+socket.addEventListener("message", function(e) {
+    console.log("메시지 수신: " + e.data);
+});
+socket.addEventListener("error", function(e) {
+    console.log("에러 발생: " + JSON.stringify(e));
+});
+```
+
+## 게임에서의 활용
+
+### Cross Document Messaging
+
+대부분 게임에서는 새로운 탭이나 브라우저를 여는 경우가 없다.
+
+현재 facebook 에서는 iframe도 허용하지 않고 있다. 하지만 다른 플랫폼에서는 활용할 여지가 있다.
+
+# Web Worker
+
+자바 스크립트는 기본적으로 단일 스레드 언어이다. 
+
+개발하기 편리하다는 장점이 있지만, 연산이 길어질 경우 메인 스레드에 큰 부담을 주면서 UI 동작 등을 수행할 수 없게 된다.
+
+웹 워커를 통해 자바스크립트를 멀티 스레드 형태로 사용할 수 있다.
+
+스크립트의 동작을 메인 스레드와 분리된 작업 스레드로 만들어 스레드가 멈추거나 늦게 동작하는 것을 방지할 수 있다.
+
+웹 워커에는 워커를 생성한 메인 코드에서만 사용할 수 있는 전용 워커(Dedicated Worker)와 여러 문서에서의 요청에 응답할 수 있는 공유 워커(Shared Worker)의 두가지가 있다.
+
+워커를 사용하기 위해서는 먼저 워커에서 실행할 코드를 별도의 자바스크립트로 만들어야 한다.
+
+이후 메인 코드에서 `new Worker()` 생성자를 호출하면서 파라미터로 파일명을 넘겨주면 된다.
+
+워커와 메인 코드는 `MessageEvent` 기반으로 데이터를 주고 받는다.
+
+또한 워커는 메인 코드와는 별개의 전역 컨텍스트에서 실행되므로 워커에서 DOM에 직접 접근할 수 없고, 일부 window 속성도 사용할 수 없다.
+
+메인 코드에서도 워커 내부의 코드에 접근할 수 없다.
+
+워커에서 `try catch`로 처리하지 않은 오류는 자동으로 메인 코드에 이벤트로 전달된다.
+
+이 오류 이벤트를 처리하기 위해 메인 코드에서는 워커 객체에 `error` 이벤트 리스너를 등록해줘야 한다.
+
+한번 생성한 워커는 자동으로 멈추지 않고 계속해서 `message` 이벤트를 수신 대기한다.
+
+따라서 더 이상 워커가 필요하지 않은 경우에는 명시적으로 처리를 중지하거나 종료해야 한다.
+
+워커를 종료하는 데에는 `terminate()` 함수와 `close()` 함수를 사용할 수 있다.
+
+**terminate**는 메인 코드에서 워커를 종료시키는 함수로 워커에서 자원 반납의 기회를 주지 않고 강제로 종료시킨다.
+
+**close**는 워커 내부에서 사용하는 함수로 워커 내부 자원을 반납한 후 close를 호출하여 워커를 종료하면 된다.
+
+## 사용법
+
+### Dedicated Worker
+> 메인 코드 
+```javascript
+var worker = new Worker("a.js");
+worker.addEventListener("message", function(e) {
+    console.log(e.data);
+});
+worker.addEventListener("error", function(e) {
+    console.log("error: " + JSON.stringify(e));
+});
+worker.postMessage("test");
+worker.postMessage("close");
+```
+
+>a.js
+```javascript
+// Worker 객체의 메서드인 importScripts를 이용해 워커 내부에서 다른 스크립트를 재사용할 수 있다.
+importScripts("b.js");
+
+addEventListener("message", function(e) {
+    postMessage(e.data + "!");
+
+    if (e.data === "close") {
+        close();
+    }
+});
+```
+
+### Shared Worker
+
+>메인 코드
+```javascript 
+var worker = new SharedWorker("a.js");
+worker.addEventListener("error", function(e) {
+    console.log("error: " + e.toString());
+});
+worker.addEventListener("message", function(e) {
+    console.log(e.data);
+});
+
+// 하나의 공유 워커에는 연결된 메인 코드별로 port가 할당된다. port를 통해 메시지를 전송한다.
+worker.port.postMessage("test");
+
+// 메시지 큐에 쌓여있는 메시지들을 보내기 시작하는 함수이다.
+// postMessage를 통해 메시지를 보내더라도 start가 호출되지 않으면 메시지는 전송되지 않는다.
+worker.port.start();
+```
+
+>a.js
+```javascript
+var ports = new Array();
+var prev = "";
+addEventListener("connect", function(e) {
+    var clientPort = e.ports[0];
+    ports.push(clinetPort);
+
+    clinetPort.addEventListener("message", function(e) {
+        prev += e.data;
+        for (var i = 0; i < ports.length; i++) {
+            ports[i].postMessage(e.data);
+        }
+    });
+    clientPort.start();
+    clientPort.postMessage(prev);
+});
+```
+
+## 게임에서의 활용
+
+- 단순히 오래 걸리는 연산을 별도 스레드로 돌리는 역할
+- 서버와의 통신을 전담하는 백그라운드 프로세스
