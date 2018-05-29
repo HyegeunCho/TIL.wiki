@@ -1,0 +1,1 @@
+[https://www.sitepoint.com/use-html5-vibration-api/](https://www.sitepoint.com/use-html5-vibration-api/)
